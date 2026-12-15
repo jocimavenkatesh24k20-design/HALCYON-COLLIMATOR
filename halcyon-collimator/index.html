@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G1455: Halcyon Collimator</title>
+  <link rel="icon" type="image/svg+xml" href="assets/emblem.svg" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <!-- 2D HTML5 Canvas (Always active for animated tidepool backdrop & gameplay) -->
+    <canvas id="game-canvas" aria-label="Halcyon Collimator 2D Game Canvas"></canvas>
+
+    <!-- Gameplay HUD (Visible only in PLAYING state) -->
+    <header id="hud-top" class="hud-bar hidden" aria-live="polite">
+      <div class="hud-group hud-level">
+        <span class="hud-label">SECTOR</span>
+        <span id="hud-level-name" class="hud-value">LVL 1 · First Light</span>
+      </div>
+
+      <div class="hud-group hud-passes">
+        <span class="hud-label">CLEAN PASSES</span>
+        <div class="hud-progress-wrap">
+          <span id="hud-passes-text" class="hud-value">0 / 3</span>
+          <div class="progress-track"><div id="hud-passes-fill" class="progress-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="hud-group hud-timer" id="hud-timer-box">
+        <span class="hud-label">MOON-TIDE TIMER</span>
+        <span id="hud-timer" class="hud-value mono">01:30</span>
+      </div>
+
+      <div class="hud-group hud-energy" id="hud-energy-box">
+        <span class="hud-label">RESERVE ENERGY</span>
+        <div class="hud-progress-wrap">
+          <span id="hud-energy-text" class="hud-value mono">100%</span>
+          <div class="progress-track energy-track"><div id="hud-energy-fill" class="progress-fill energy-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="hud-group hud-combo" id="hud-combo-box">
+        <span class="hud-label">COMBO</span>
+        <span id="hud-combo" class="hud-value">0x</span>
+      </div>
+
+      <div class="hud-group hud-score">
+        <span class="hud-label">SCORE</span>
+        <span id="hud-score" class="hud-value mono">0</span>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-hud-sound" class="icon-btn" title="Toggle Sound (M)" aria-label="Toggle Sound">
+          <span class="sound-icon" id="hud-sound-icon">🔊</span>
+        </button>
+        <button id="btn-hud-pause" class="icon-btn" title="Pause (Esc / P)" aria-label="Pause Game">
+          ❚❚
+        </button>
+      </div>
+    </header>
+
+    <footer id="hud-bottom" class="hud-bar hud-bottom hidden">
+      <div class="hud-status-pill" id="hud-align-pill">
+        <span class="status-dot" id="hud-align-dot"></span>
+        <span class="hud-label-inline">BEAM:</span>
+        <strong id="hud-align-status">MISALIGNED</strong>
+        <span class="divider">·</span>
+        <span class="hud-label-inline">ACCURACY:</span>
+        <strong id="hud-accuracy" class="mono">0%</strong>
+      </div>
+
+      <div class="hud-status-pill" id="hud-aperture-pill">
+        <span class="hud-label-inline">APERTURE:</span>
+        <strong id="hud-aperture-status">STANDBY</strong>
+      </div>
+
+      <div class="hud-controls-hint" id="hud-controls-hint">
+        Drag nodes or <b>Tab</b> / <b>1-6</b> + <b>↑/↓</b> · <b>Shift</b> fine · <b>Space</b> Pulse
+      </div>
+
+      <button id="btn-pulse" class="btn btn-pulse" title="Fire Collimated Pulse (Space)">
+        ⚡ FIRE PULSE <span class="key-cap">SPACE</span>
+      </button>
+    </footer>
+
+    <!-- Animated Banner / Floating Notification Area -->
+    <div id="hud-banner-layer" class="hidden" aria-live="assertive"></div>
+
+    <!-- MAIN MENU -->
+    <section id="screen-menu" class="overlay-screen active">
+      <div class="panel menu-panel">
+        <div class="menu-header">
+          <div class="eyebrow">G1455 · COASTAL TIDEPOOL LABORATORY</div>
+          <h1 class="game-title">HALCYON COLLIMATOR</h1>
+          <p class="subtitle">Channel diverging particle beams into parallel alignment across shifting moon-tide pools.</p>
+        </div>
+
+        <nav class="menu-buttons" aria-label="Main Menu">
+          <button id="btn-play" class="btn btn-primary btn-lg">
+            <span>▶ PLAY</span>
+            <small>Start Level 1 · First Light</small>
+          </button>
+          <button id="btn-level-select" class="btn btn-secondary">
+            <span>◈ LEVEL SELECTION</span>
+            <small>5 Sheltered Cove Sectors</small>
+          </button>
+          <div class="menu-row">
+            <button id="btn-instructions" class="btn btn-secondary">
+              <span>☰ INSTRUCTIONS</span>
+            </button>
+            <button id="btn-settings" class="btn btn-secondary">
+              <span>⚙ SETTINGS</span>
+            </button>
+          </div>
+          <button id="btn-menu-sound" class="btn btn-ghost">
+            <span id="menu-sound-label">🔊 SOUND: ON</span>
+          </button>
+        </nav>
+
+        <div class="menu-footer">
+          <span>2D Resource Management &amp; Optics</span>
+          <span>·</span>
+          <span id="menu-progress-summary">0 / 5 Sectors Stabilized</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- LEVEL SELECTION -->
+    <section id="screen-levels" class="overlay-screen hidden">
+      <div class="panel wide-panel">
+        <div class="panel-header">
+          <div>
+            <div class="eyebrow">SECTOR DIRECTORY</div>
+            <h2>LEVEL SELECTION</h2>
+          </div>
+          <button id="btn-levels-back" class="btn btn-ghost">← Return to Menu</button>
+        </div>
+        <div id="level-grid" class="level-grid"></div>
+      </div>
+    </section>
+
+    <!-- INSTRUCTIONS -->
+    <section id="screen-instructions" class="overlay-screen hidden">
+      <div class="panel wide-panel">
+        <div class="panel-header">
+          <div>
+            <div class="eyebrow">OPERATOR MANUAL</div>
+            <h2>HOW TO PLAY</h2>
+          </div>
+          <button id="btn-instructions-back" class="btn btn-ghost">← Return to Menu</button>
+        </div>
+        <div class="instructions-grid">
+          <div class="info-card">
+            <h3>1. Narrow &amp; Aim the Rays</h3>
+            <p>Each collimator machine emits 5 diverging rays. Adjust <strong>Node 1 (Focus Lens)</strong> to make the rays parallel, and <strong>Node 2 (Steering Prism)</strong> to aim them straight into the glowing Target Aperture.</p>
+          </div>
+          <div class="info-card">
+            <h3>2. Complete Clean Passes</h3>
+            <p>When rays are <strong>Properly Aligned (85%+)</strong> and unblocked, hold alignment to charge the aperture lock—or press <strong>Space / Fire Pulse</strong> for an instant Clean Pass!</p>
+          </div>
+          <div class="info-card">
+            <h3>3. Manage Energy &amp; Timer</h3>
+            <p>Every adjustment consumes Energy. Clean Passes restore Energy, build your <strong>Combo Multiplier</strong>, and extend the Countdown Timer. Avoid firing into misalignment or eddies, or your Combo resets!</p>
+          </div>
+          <div class="info-card">
+            <h3>4. Watch Moon-Tide Eddies</h3>
+            <p>From Level 2 onward, swirling eddies and tidal surges cross beam corridors. Wait for clear windows or pulse before an approaching eddy blocks your route.</p>
+          </div>
+        </div>
+        <div class="controls-strip">
+          <div><span class="key-cap">Click &amp; Drag</span> Adjust any Collimator Node</div>
+          <div><span class="key-cap">Tab</span> / <span class="key-cap">1-6</span> Select Node</div>
+          <div><span class="key-cap">↑ ↓</span> or <span class="key-cap">W S</span> Tune Node (<span class="key-cap">Shift</span> = Fine)</div>
+          <div><span class="key-cap">Space</span> Fire Pulse</div>
+          <div><span class="key-cap">P</span> / <span class="key-cap">Esc</span> Pause</div>
+          <div><span class="key-cap">M</span> Mute</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="screen-settings" class="overlay-screen hidden">
+      <div class="panel modal-panel">
+        <div class="panel-header">
+          <div>
+            <div class="eyebrow">AUDIO &amp; SYSTEM</div>
+            <h2>SETTINGS</h2>
+          </div>
+          <button id="btn-settings-back" class="btn btn-ghost">← Back</button>
+        </div>
+        <div class="settings-body">
+          <div class="setting-row">
+            <label for="slider-sfx">Sound Effects Volume</label>
+            <div class="slider-wrap">
+              <input id="slider-sfx" type="range" min="0" max="100" value="80" />
+              <span id="val-sfx" class="mono">80%</span>
+            </div>
+          </div>
+          <div class="setting-row">
+            <label for="slider-music">Ambient Tidepool Audio Volume</label>
+            <div class="slider-wrap">
+              <input id="slider-music" type="range" min="0" max="100" value="55" />
+              <span id="val-music" class="mono">55%</span>
+            </div>
+          </div>
+          <div class="setting-row toggle-row">
+            <span>Master Mute</span>
+            <button id="btn-settings-mute" class="btn btn-secondary btn-sm">Sound: ON</button>
+          </div>
+          <div class="setting-row toggle-row">
+            <span>Reset Campaign Progress</span>
+            <button id="btn-reset-progress" class="btn btn-danger btn-sm">Reset Saves</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAUSE OVERLAY -->
+    <section id="screen-pause" class="overlay-screen hidden">
+      <div class="panel modal-panel">
+        <div class="eyebrow">SIMULATION SUSPENDED</div>
+        <h2>PAUSED</h2>
+        <p id="pause-level-subtitle" class="subtitle">Level 1 · First Light</p>
+        <div class="modal-actions">
+          <button id="btn-resume" class="btn btn-primary">▶ Resume</button>
+          <button id="btn-pause-restart" class="btn btn-secondary">↻ Restart Level</button>
+          <button id="btn-pause-settings" class="btn btn-secondary">⚙ Audio Settings</button>
+          <button id="btn-pause-menu" class="btn btn-ghost">⌂ Return to Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- LEVEL COMPLETED OVERLAY -->
+    <section id="screen-level-complete" class="overlay-screen hidden">
+      <div class="panel modal-panel">
+        <div class="eyebrow accent-aqua">SECTOR STABILIZED</div>
+        <h2>LEVEL COMPLETED</h2>
+        <p id="complete-level-name" class="subtitle">First Light</p>
+        <div class="stats-grid" id="complete-stats"></div>
+        <div class="modal-actions">
+          <button id="btn-next-level" class="btn btn-primary">Next Level ▶</button>
+          <button id="btn-complete-replay" class="btn btn-secondary">↻ Replay Level</button>
+          <button id="btn-complete-menu" class="btn btn-ghost">⌂ Return to Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- GAME OVER OVERLAY -->
+    <section id="screen-gameover" class="overlay-screen hidden">
+      <div class="panel modal-panel">
+        <div class="eyebrow accent-coral">COLLIMATION FAILED</div>
+        <h2>GAME OVER</h2>
+        <p id="gameover-reason" class="subtitle">Moon-tide countdown expired.</p>
+        <div class="stats-grid" id="gameover-stats"></div>
+        <div class="modal-actions">
+          <button id="btn-gameover-restart" class="btn btn-primary">↻ Restart Level</button>
+          <button id="btn-gameover-menu" class="btn btn-ghost">⌂ Return to Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- FINAL VICTORY OVERLAY -->
+    <section id="screen-victory" class="overlay-screen hidden">
+      <div class="panel victory-panel">
+        <div class="eyebrow accent-gold">ALL 5 SECTORS RESONATING</div>
+        <h2 class="victory-headline">HALCYON CONVERGENCE ACHIEVED!</h2>
+        <p class="subtitle">Every tidepool collimator across the sheltered cove is locked in harmonic parallel alignment.</p>
+        <div class="stats-grid" id="victory-stats"></div>
+        <div class="modal-actions row-actions">
+          <button id="btn-victory-levels" class="btn btn-primary">◈ Level Selection</button>
+          <button id="btn-victory-replay" class="btn btn-secondary">↻ Replay Level 5</button>
+          <button id="btn-victory-menu" class="btn btn-ghost">⌂ Main Menu</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
